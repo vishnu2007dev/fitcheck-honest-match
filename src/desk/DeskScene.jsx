@@ -14,12 +14,13 @@ const FS = 0.8;            // folder scale
 const AMBER = '#f5b54a';  // scan line colour
 
 const LAND = {
-  P: { x: 3.7, y: 1.95, z: 0.01, r: 0.02 },
-  A: { x: 2.65, y: -0.95, z: 0.03, r: 0.03 },
-  C: { x: 4.6, y: -1.0, z: 0.03, r: -0.02 },
-  B: { x: 6.55, y: -0.95, z: 0.03, r: -0.03 },
-  FOLDER: { x: 6.7, y: 1.85, r: -0.04 },
+  A: { x: 3.05, y: 0.55, z: 0.03, r: 0.02 },
+  B: { x: 5.25, y: 0.5, z: 0.03, r: -0.03 },
+  P: { x: 5.25, y: 2.85, z: 0.01, r: 0.02 },
+  FOLDER: { x: 3.1, y: -2.15, r: 0 },
 };
+// where the Verified mark sits on resume A (local to the sheet); the stamp lands exactly here
+const DECAL = { x: 0.1, y: -0.62, r: -0.09, w: 0.92, h: 0.36 };
 
 const RESUME_A = {
   name: 'Jordan Patel', contact: 'Tempe, AZ  ·  Computer Science, ASU  ·  Dec 2028',
@@ -36,18 +37,11 @@ const RESUME_B = {
   name: 'Sam Rivera', contact: 'Phoenix, AZ  ·  Computer Science  ·  Dec 2028',
   sections: [
     { title: 'Projects', lines: [
-      { text: 'Course planner web app with a REST API' },
+      { text: 'Course planner app serving 10,000 users', key: 'users' },
       { text: 'Deployed the API on AWS Lambda', key: 'aws' },
-      { text: 'Led a team of 5 at a weekend hackathon' },
+      { text: 'Led a team of 5 at a weekend hackathon', key: 'lead' },
     ] },
-    { title: 'Skills', lines: [{ text: 'Java, Python, SQL, HTML, CSS' }] },
-  ],
-};
-const RESUME_C = {
-  name: 'Taylor Kim', contact: 'Mesa, AZ  ·  Software Engineering  ·  May 2029',
-  sections: [
-    { title: 'Projects', lines: [{ text: 'Portfolio site with a blog engine' }, { text: 'Chess engine in Java' }] },
-    { title: 'Education', lines: [{ text: 'GPA 3.7, Dean’s List' }] },
+    { title: 'Skills', lines: [{ text: 'Expert in Java, Python, SQL, Kubernetes', key: 'expert' }] },
   ],
 };
 const REQS = [
@@ -138,8 +132,8 @@ function CameraRig() {
   const off = useRef({ x: 0, y: 0 });
   const mouse = useRef({ x: 0, y: 0 });
   useEffect(() => {
-    if (size.width < 760 || size.width / size.height < 1.05) { base.current.set(4.65, -3.2, 8.9); target.current.set(4.65, 0.4, 0); }
-    else { base.current.set(1.35, -3.0, 8.6); target.current.set(2.1, 0.3, 0); }
+    if (size.width < 760 || size.width / size.height < 1.05) { base.current.set(4.2, -3.4, 12.4); target.current.set(4.2, 0.15, 0); }
+    else { base.current.set(0.45, -3.9, 10.6); target.current.set(1.15, -0.3, 0); }
     camera.position.copy(base.current);
     camera.lookAt(target.current);
   }, [size.width, size.height, camera]);
@@ -175,100 +169,106 @@ function Folder({ frontRef }) {
 function Scene({ scoreRef, reduced }) {
   const texA = useMemo(() => resumeTexture(RESUME_A), []);
   const texB = useMemo(() => resumeTexture(RESUME_B), []);
-  const texC = useMemo(() => resumeTexture(RESUME_C), []);
   const texP = useMemo(() => postingTexture('Software Engineering Intern', 'Northwind  ·  Summer 2027  ·  Phoenix, AZ', REQS, ['Unit testing', 'SQL databases']), []);
   const stampTex = useMemo(() => stampTexture('VERIFIED', '#1e8f5c'), []);
   const RH = RW * texA.aspect, PH = PW * texP.aspect;
   const tear = useTear(RW, RH);
+  const redKeys = ['users', 'aws', 'lead', 'expert'];
 
-  const g = { A: useRef(), B: useRef(), C: useRef(), P: useRef(), L: useRef(), R: useRef(), stamp: useRef(), scan: useRef() };
-  const m = { A: useRef(), C: useRef(), P: useRef(), L: useRef(), R: useRef(), decal: useRef(), scan: useRef(), glow: useRef(), red: useRef(),
-    hA: [useRef(), useRef(), useRef()], hP: [useRef(), useRef(), useRef()] };
+  const g = { A: useRef(), B: useRef(), P: useRef(), L: useRef(), R: useRef(), stamp: useRef(), scan: useRef() };
+  const m = { A: useRef(), P: useRef(), L: useRef(), R: useRef(), decal: useRef(), scan: useRef(), glow: useRef(),
+    hA: [useRef(), useRef(), useRef()], hP: [useRef(), useRef(), useRef()], red: [useRef(), useRef(), useRef(), useRef()] };
   const edgeL = useRef(), edgeR = useRef(), intactB = useRef();
   const bendA = useMemo(() => ({ v: 0 }), []);
-  const bendC = useMemo(() => ({ v: 0 }), []);
   const keys = ['py', 'react', 'git'];
+
+  // the stamp's landing pose = the decal's pose on resume A, in world space
+  const hit = useMemo(() => {
+    const c = Math.cos(LAND.A.r), s = Math.sin(LAND.A.r);
+    return { x: LAND.A.x + DECAL.x * c - DECAL.y * s, y: LAND.A.y + DECAL.x * s + DECAL.y * c, r: LAND.A.r + DECAL.r };
+  }, []);
+  const F = LAND.FOLDER;
+  const entryY = F.y + 1.6;   // high enough that the sheet clears the folder's front flap
+  const filedY = F.y + 0.18;
 
   useEffect(() => {
     const set = (o, p) => { o.position.set(p.x, p.y, p.z); o.rotation.set(0, 0, p.r); };
-    const fade = (refs, v) => refs.forEach((r) => r.current && (r.current.opacity = v));
+    const reds = m.red.map((r) => r.current);
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
     tl.call(() => {
       set(g.P.current, { ...LAND.P, y: LAND.P.y + 4.5, r: 0.25 });
-      set(g.C.current, { x: 10, y: 5, z: 2.5, r: 0.9 });
       set(g.A.current, { x: 9.5, y: 6.5, z: 3.2, r: -0.7 });
-      set(g.B.current, { x: 11, y: 4, z: 3.6, r: 1.2 });
+      set(g.B.current, { x: 11, y: 4.5, z: 3.6, r: 1.2 });
       g.A.current.scale.setScalar(1);
       g.L.current.position.set(tear.pivot.x, tear.pivot.y, 0); g.L.current.rotation.set(0, 0, 0);
       g.R.current.position.set(tear.pivot.x, tear.pivot.y, 0); g.R.current.rotation.set(0, 0, 0);
       g.L.current.visible = false; g.R.current.visible = false; intactB.current.visible = true;
-      fade([m.A, m.C, m.P, m.L, m.R], 1);
-      fade([m.decal, m.scan, m.glow, m.red, ...m.hA, ...m.hP], 0);
+      [m.decal, m.scan, m.glow, ...m.hA, ...m.hP].forEach((r) => (r.current.opacity = 0));
+      reds.forEach((r) => (r.opacity = 0));
       [edgeL, edgeR].forEach((e) => { if (e.current) e.current.material.opacity = 0; });
-      g.stamp.current.position.set(LAND.A.x + 0.05, LAND.A.y - 0.6, 2.6);
+      g.stamp.current.position.set(hit.x, hit.y, 2.4); g.stamp.current.rotation.set(0, 0, hit.r);
       g.stamp.current.visible = false;
       g.scan.current.position.y = RH / 2;
-      bendA.v = 0.5; bendC.v = 0.4;
+      bendA.v = 0.5;
       if (scoreRef.current) { scoreRef.current.textContent = '0'; scoreRef.current.parentElement.style.opacity = '0'; }
     });
 
-    // 1. posting drops in, resumes fly onto the desk
+    // 1. posting drops in, two resumes fly onto the desk
     tl.to(g.P.current.position, { y: LAND.P.y, duration: 0.8 }, 0.1)
       .to(g.P.current.rotation, { z: LAND.P.r, duration: 0.8 }, 0.1)
-      .to(g.C.current.position, { x: LAND.C.x, y: LAND.C.y, z: LAND.C.z, duration: 1.1 }, 0.3)
-      .to(g.C.current.rotation, { z: LAND.C.r, duration: 1.1 }, 0.3)
-      .to(bendC, { v: 0, duration: 1.1 }, 0.3)
-      .to(g.A.current.position, { x: LAND.A.x, y: LAND.A.y, z: LAND.A.z, duration: 1.15 }, 0.55)
-      .to(g.A.current.rotation, { z: LAND.A.r, duration: 1.15 }, 0.55)
-      .to(bendA, { v: 0, duration: 1.2, ease: 'elastic.out(1, 0.6)' }, 0.55)
-      .to(g.B.current.position, { x: LAND.B.x, y: LAND.B.y, z: LAND.B.z, duration: 1.15 }, 0.8)
-      .to(g.B.current.rotation, { z: LAND.B.r, duration: 1.15 }, 0.8);
+      .to(g.A.current.position, { x: LAND.A.x, y: LAND.A.y, z: LAND.A.z, duration: 1.15 }, 0.45)
+      .to(g.A.current.rotation, { z: LAND.A.r, duration: 1.15 }, 0.45)
+      .to(bendA, { v: 0, duration: 1.2, ease: 'elastic.out(1, 0.6)' }, 0.45)
+      .to(g.B.current.position, { x: LAND.B.x, y: LAND.B.y, z: LAND.B.z, duration: 1.15 }, 0.75)
+      .to(g.B.current.rotation, { z: LAND.B.r, duration: 1.15 }, 0.75);
 
-    // 2. scan the top resume; each match lights up on both papers as its line draws across
+    // 2. scan resume A; each matching line lights up on the posting, then on the resume
     tl.to([m.scan.current, m.glow.current], { opacity: (i) => (i ? 0.22 : 0.9), duration: 0.2 }, 2.0)
       .to(g.scan.current.position, { y: -RH / 2, duration: 1.3, ease: 'none' }, 2.0)
       .to([m.scan.current, m.glow.current], { opacity: 0, duration: 0.2 }, 3.25);
     keys.forEach((k, i) => {
       const t = 2.2 + i * 0.34;
       tl.to(m.hP[i].current, { opacity: 0.45, duration: 0.25 }, t)
-        .to(m.hA[i].current, { opacity: 0.45, duration: 0.25 }, t + 0.6);
+        .to(m.hA[i].current, { opacity: 0.45, duration: 0.25 }, t + 0.35);
     });
 
-    // 3. stamp it Verified
-    tl.set(g.stamp.current, { visible: true }, 3.6)
-      .to(g.stamp.current.position, { z: 0.16, duration: 0.36, ease: 'power4.in' }, 3.6)
-      .to(m.decal.current, { opacity: 0.92, duration: 0.05 }, 3.96)
-      .to(g.A.current.position, { z: LAND.A.z - 0.03, duration: 0.06, yoyo: true, repeat: 1 }, 3.96)
-      .to(g.stamp.current.position, { z: 2.6, duration: 0.4, ease: 'power2.in' }, 4.15)
-      .set(g.stamp.current, { visible: false }, 4.55);
+    // 3. the stamp comes down exactly where the mark will be, at the same angle
+    tl.set(g.stamp.current, { visible: true }, 3.55)
+      .to(g.stamp.current.position, { z: LAND.A.z + 0.03, duration: 0.34, ease: 'power4.in' }, 3.55)
+      .set(m.decal.current, { opacity: 0.92 }, 3.89)
+      .to(g.A.current.position, { z: LAND.A.z - 0.02, duration: 0.06, yoyo: true, repeat: 1 }, 3.89)
+      .to(g.stamp.current.position, { z: 2.4, duration: 0.38, ease: 'power2.in' }, 4.08)
+      .set(g.stamp.current, { visible: false }, 4.46);
 
-    // 4. slip it into the shortlist folder
-    tl.to(m.hP.map((r) => r.current), { opacity: 0, duration: 0.35 }, 4.5)
-      .to(g.A.current.position, { x: LAND.FOLDER.x, y: LAND.FOLDER.y + 0.2, z: 0.06, duration: 1.0, ease: 'power2.inOut' }, 4.65)
-      .to(g.A.current.rotation, { z: LAND.FOLDER.r, duration: 1.0, ease: 'power2.inOut' }, 4.65)
-      .to(g.A.current.scale, { x: 0.97, y: 0.97, z: 0.97, duration: 1.0 }, 4.65);
+    // 4. pick resume A up and slide it down into the folder from the top, behind the front flap
+    tl.to(m.hP.map((r) => r.current), { opacity: 0, duration: 0.35 }, 4.4)
+      .to(g.A.current.position, { z: 0.45, duration: 0.3, ease: 'power2.out' }, 4.55)
+      .to(g.A.current.position, { x: F.x, y: entryY, duration: 0.65, ease: 'power2.inOut' }, 4.75)
+      .to(g.A.current.rotation, { z: F.r, duration: 0.65, ease: 'power2.inOut' }, 4.75)
+      .to(g.A.current.scale, { x: 0.97, y: 0.97, z: 0.97, duration: 0.65 }, 4.75)
+      .to(g.A.current.position, { z: 0.06, duration: 0.22, ease: 'power2.in' }, 5.4)
+      .to(g.A.current.position, { y: filedY, duration: 0.8, ease: 'power2.out' }, 5.62);
 
-    // 5. the made-up claim flashes red, then the page rips from the top down and the halves drift apart
-    tl.to(m.red.current, { opacity: 0.45, duration: 0.18, yoyo: true, repeat: 5, ease: 'none' }, 5.6)
-      .to(m.red.current, { opacity: 0.45, duration: 0.1 }, 6.7)
-      .set(intactB.current, { visible: false }, 6.94)
-      .set([g.L.current, g.R.current], { visible: true }, 6.94)
-      .to([edgeL.current.material, edgeR.current.material], { opacity: 1, duration: 0.15 }, 6.95)
-      .to(g.L.current.rotation, { z: 0.09, duration: 0.55, ease: 'power2.out' }, 6.95)
-      .to(g.R.current.rotation, { z: -0.09, duration: 0.55, ease: 'power2.out' }, 6.95)
-      .to(m.red.current, { opacity: 0, duration: 0.3 }, 7.2)
-      .to(g.L.current.position, { x: tear.pivot.x - 1.6, y: tear.pivot.y - 5.5, z: 0.6, duration: 1.2, ease: 'power2.in' }, 7.55)
-      .to(g.L.current.rotation, { z: 0.6, duration: 1.2, ease: 'power2.in' }, 7.55)
-      .to(g.R.current.position, { x: tear.pivot.x + 1.8, y: tear.pivot.y - 5.8, z: 0.7, duration: 1.25, ease: 'power2.in' }, 7.55)
-      .to(g.R.current.rotation, { z: -0.7, duration: 1.25, ease: 'power2.in' }, 7.55)
-      .set([g.L.current, g.R.current], { visible: false }, 8.85);
+    // 5. resume B: its unsupported claims light up red one by one, hold, then the page rips
+    reds.forEach((r, i) => tl.to(r, { opacity: 0.5, duration: 0.18 }, 6.7 + i * 0.16));
+    tl.to(reds, { opacity: 0.28, duration: 0.25, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 7.45)
+      .set(reds, { opacity: 0 }, 8.05)
+      .set(intactB.current, { visible: false }, 8.05)
+      .set([g.L.current, g.R.current], { visible: true }, 8.05)
+      .to([edgeL.current.material, edgeR.current.material], { opacity: 1, duration: 0.12 }, 8.05)
+      .to(g.L.current.rotation, { z: 0.09, duration: 0.5, ease: 'power2.out' }, 8.05)
+      .to(g.R.current.rotation, { z: -0.09, duration: 0.5, ease: 'power2.out' }, 8.05)
+      .to(g.L.current.position, { x: tear.pivot.x - 1.6, y: tear.pivot.y - 6.0, z: 0.6, duration: 1.2, ease: 'power2.in' }, 8.6)
+      .to(g.L.current.rotation, { z: 0.6, duration: 1.2, ease: 'power2.in' }, 8.6)
+      .to(g.R.current.position, { x: tear.pivot.x + 1.8, y: tear.pivot.y - 6.3, z: 0.7, duration: 1.25, ease: 'power2.in' }, 8.6)
+      .to(g.R.current.rotation, { z: -0.7, duration: 1.25, ease: 'power2.in' }, 8.6)
+      .set([g.L.current, g.R.current], { visible: false }, 9.9);
 
     // 6. score
     const sc = { v: 0 };
-    tl.to(scoreRef.current?.parentElement || {}, { opacity: 1, duration: 0.3 }, 8.3)
-      .to(sc, { v: 68, duration: 1.0, ease: 'power2.out', onUpdate: () => { if (scoreRef.current) scoreRef.current.textContent = String(Math.round(sc.v)); } }, 8.3)
-      .call(() => { if (scoreRef.current) scoreRef.current.textContent = '68'; }, null, 9.35);
+    tl.to(scoreRef.current?.parentElement || {}, { opacity: 1, duration: 0.3 }, 9.3)
+      .to(sc, { v: 68, duration: 1.0, ease: 'power2.out', onUpdate: () => { if (scoreRef.current) scoreRef.current.textContent = String(Math.round(sc.v)); } }, 9.3);
 
     tl.eventCallback('onComplete', () => { if (scoreRef.current) { scoreRef.current.textContent = '68'; scoreRef.current.parentElement.style.opacity = '1'; } });
     if (reduced) tl.progress(1);
@@ -279,9 +279,9 @@ function Scene({ scoreRef, reduced }) {
   return (
     <>
       <color attach="background" args={['#0d0b09']} />
-      <fog attach="fog" args={['#0d0b09', 12, 26]} />
+      <fog attach="fog" args={['#0d0b09', 13, 28]} />
       <ambientLight intensity={0.7} />
-      <spotLight position={[3.2, 2.5, 9]} angle={0.62} penumbra={0.8} intensity={190} color="#ffe2b8" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0004} shadow-radius={6} />
+      <spotLight position={[4.2, 1.2, 9.5]} angle={0.62} penumbra={0.85} intensity={210} color="#ffe2b8" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0004} shadow-radius={6} />
       <pointLight position={[9, -4, 3]} intensity={5} color="#7fb6ff" />
       <CameraRig />
 
@@ -294,45 +294,42 @@ function Scene({ scoreRef, reduced }) {
 
       {/* posting */}
       <group ref={g.P}>
-        <mesh castShadow receiveShadow><planeGeometry args={[PW, PH]} /><meshStandardMaterial ref={m.P} map={texP.texture} roughness={0.9} transparent /></mesh>
+        <mesh castShadow receiveShadow><planeGeometry args={[PW, PH]} /><meshStandardMaterial ref={m.P} map={texP.texture} roughness={0.9} /></mesh>
         {keys.map((k, i) => <Overlay key={k} rect={texP.rects[k]} w={PW} h={PH} color="#ffd34d" matRef={m.hP[i]} />)}
         <mesh position={[0, PH / 2 - 0.07, 0.03]} castShadow><cylinderGeometry args={[0.06, 0.06, 0.05, 24]} /><meshStandardMaterial color="#c8423a" roughness={0.35} metalness={0.2} /></mesh>
       </group>
 
-      <BendSheet groupRef={g.C} texture={texC.texture} w={RW} h={RW * texC.aspect} bend={bendC} matRef={m.C} />
-
-      {/* resume A: matches, stamped, filed (drawn between the folder's back and front) */}
+      {/* resume A: matches, stamped, filed (slides in between the folder's back and front) */}
       <BendSheet groupRef={g.A} texture={texA.texture} w={RW} h={RH} bend={bendA} matRef={m.A}>
         {keys.map((k, i) => <Overlay key={k} rect={texA.rects[k]} w={RW} h={RH} color="#ffd34d" matRef={m.hA[i]} />)}
         <group ref={g.scan} position={[0, RH / 2, 0.012]}>
           <mesh><planeGeometry args={[RW * 1.04, 0.018]} /><meshBasicMaterial ref={m.scan} color={AMBER} transparent opacity={0} depthWrite={false} toneMapped={false} /></mesh>
           <mesh position={[0, 0.1, -0.001]}><planeGeometry args={[RW * 1.04, 0.2]} /><meshBasicMaterial ref={m.glow} color={AMBER} transparent opacity={0} depthWrite={false} /></mesh>
         </group>
-        <mesh position={[0.15, -RH / 2 + 0.5, 0.008]} rotation={[0, 0, -0.13]}><planeGeometry args={[0.92, 0.36]} /><meshBasicMaterial ref={m.decal} map={stampTex} transparent opacity={0} depthWrite={false} /></mesh>
+        <mesh position={[DECAL.x, DECAL.y, 0.008]} rotation={[0, 0, DECAL.r]}><planeGeometry args={[DECAL.w, DECAL.h]} /><meshBasicMaterial ref={m.decal} map={stampTex} transparent opacity={0} depthWrite={false} /></mesh>
       </BendSheet>
 
-      {/* resume B: made-up claim, ripped in two */}
+      {/* resume B: unsupported claims, ripped in two */}
       <group ref={g.B}>
         <mesh ref={intactB} castShadow receiveShadow><planeGeometry args={[RW, RH]} /><meshStandardMaterial map={texB.texture} roughness={0.9} /></mesh>
         <group ref={g.L} visible={false}>
-          <mesh geometry={tear.left} castShadow receiveShadow><meshStandardMaterial ref={m.L} map={texB.texture} roughness={0.9} transparent side={THREE.DoubleSide} /></mesh>
+          <mesh geometry={tear.left} castShadow receiveShadow><meshStandardMaterial ref={m.L} map={texB.texture} roughness={0.9} side={THREE.DoubleSide} /></mesh>
           <Line ref={edgeL} points={tear.edge} color="#ffffff" lineWidth={1.4} transparent opacity={0} />
         </group>
         <group ref={g.R} visible={false}>
-          <mesh geometry={tear.right} castShadow receiveShadow><meshStandardMaterial ref={m.R} map={texB.texture} roughness={0.9} transparent side={THREE.DoubleSide} /></mesh>
+          <mesh geometry={tear.right} castShadow receiveShadow><meshStandardMaterial ref={m.R} map={texB.texture} roughness={0.9} side={THREE.DoubleSide} /></mesh>
           <Line ref={edgeR} points={tear.edge} color="#ffffff" lineWidth={1.4} transparent opacity={0} />
         </group>
-        <Overlay rect={texB.rects.aws} w={RW} h={RH} color="#ff5a5a" matRef={m.red} z={0.01} />
+        {redKeys.map((k, i) => <Overlay key={k} rect={texB.rects[k]} w={RW} h={RH} color="#ff5a5a" matRef={m.red[i]} z={0.01} />)}
       </group>
 
-      {/* rubber stamp */}
+      {/* rubber stamp: the rubber face sits at the group's origin, same size and angle as the mark it leaves */}
       <group ref={g.stamp}>
-        <mesh castShadow><boxGeometry args={[0.9, 0.38, 0.12]} /><meshStandardMaterial color="#1f2a24" roughness={0.6} /></mesh>
-        <mesh position={[0, 0, -0.07]}><boxGeometry args={[0.86, 0.34, 0.03]} /><meshStandardMaterial color="#1e8f5c" roughness={0.7} /></mesh>
-        <mesh position={[0, 0, 0.3]} rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.09, 0.12, 0.46, 32]} /><meshStandardMaterial color="#6b4a2e" roughness={0.5} /></mesh>
-        <mesh position={[0, 0, 0.6]} castShadow><sphereGeometry args={[0.19, 32, 20]} /><meshStandardMaterial color="#7a5434" roughness={0.45} /></mesh>
+        <mesh castShadow position={[0, 0, 0.065]}><boxGeometry args={[DECAL.w + 0.06, DECAL.h + 0.06, 0.1]} /><meshStandardMaterial color="#1f2a24" roughness={0.6} /></mesh>
+        <mesh position={[0, 0, 0]}><boxGeometry args={[DECAL.w, DECAL.h, 0.03]} /><meshStandardMaterial color="#1e8f5c" roughness={0.7} /></mesh>
+        <mesh position={[0, 0, 0.34]} rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.09, 0.12, 0.44, 32]} /><meshStandardMaterial color="#6b4a2e" roughness={0.5} /></mesh>
+        <mesh position={[0, 0, 0.64]} castShadow><sphereGeometry args={[0.19, 32, 20]} /><meshStandardMaterial color="#7a5434" roughness={0.45} /></mesh>
       </group>
-
     </>
   );
 }
