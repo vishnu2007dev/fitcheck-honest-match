@@ -1,5 +1,6 @@
 // The Screening Desk: resumes fly onto a desk, the top one is scanned against the posting,
 // stamped Verified and slipped into the shortlist folder; a resume with a made-up claim is torn in half.
+// Plays once and rests on the final scene.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
@@ -7,16 +8,17 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { resumeTexture, postingTexture, stampTexture, labelTexture } from './textures.js';
 
-const RW = 2.0;            // resume width (world units)
-const PW = 2.5;            // posting width
-const AMBER = '#f5b54a';
+const RW = 1.6;            // resume width (world units)
+const PW = 2.3;            // posting width
+const FS = 0.8;            // folder scale
+const AMBER = '#f5b54a';  // scan line colour
 
 const LAND = {
-  P: { x: 5.3, y: 1.85, z: 0.01, r: 0.03 },
-  C: { x: 3.95, y: -0.25, z: 0.02, r: -0.035 },
-  A: { x: 2.75, y: -0.6, z: 0.05, r: 0.06 },
-  B: { x: 5.05, y: -0.95, z: 0.08, r: -0.08 },
-  FOLDER: { x: 6.85, y: -2.05, r: 0.1 },
+  P: { x: 3.7, y: 1.95, z: 0.01, r: 0.02 },
+  A: { x: 2.65, y: -0.95, z: 0.03, r: 0.03 },
+  C: { x: 4.6, y: -1.0, z: 0.03, r: -0.02 },
+  B: { x: 6.55, y: -0.95, z: 0.03, r: -0.03 },
+  FOLDER: { x: 6.7, y: 1.85, r: -0.04 },
 };
 
 const RESUME_A = {
@@ -54,12 +56,6 @@ const REQS = [
   { key: 'git', text: 'Git version control' },
   { key: 'aws', text: 'Cloud services such as AWS' },
 ];
-
-function sheetPoint(pose, w, h, u, v, lift = 0) {
-  const lx = (u - 0.5) * w, ly = (0.5 - v) * h;
-  const c = Math.cos(pose.r), s = Math.sin(pose.r);
-  return new THREE.Vector3(pose.x + lx * c - ly * s, pose.y + lx * s + ly * c, pose.z + lift);
-}
 
 function Overlay({ rect, w, h, color, matRef, z = 0.004 }) {
   const cx = ((rect.x0 + rect.x1) / 2 - 0.5) * w;
@@ -135,31 +131,6 @@ function useTear(w, h) {
   }, [w, h]);
 }
 
-// A connector that draws itself along an arc, with a glowing bead leading the line and dots at both ends.
-function Connector({ from, to, ctl }) {
-  const line = useRef(), bead = useRef(), dotA = useRef(), dotB = useRef();
-  const { curve, points, length } = useMemo(() => {
-    const mid = from.clone().lerp(to, 0.5); mid.z += 0.55;
-    const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
-    return { curve, points: curve.getPoints(48), length: curve.getLength() };
-  }, [from, to]);
-  useFrame(() => {
-    const p = ctl.p, o = ctl.o;
-    if (line.current) { line.current.material.dashOffset = length * (1 - p); line.current.material.opacity = 0.85 * o; line.current.visible = o > 0.01; }
-    if (bead.current) { bead.current.position.copy(curve.getPoint(Math.min(1, p))); bead.current.visible = p > 0.01 && p < 0.99 && o > 0.01; }
-    if (dotA.current) { dotA.current.visible = p > 0.01 && o > 0.01; dotA.current.material.opacity = o; }
-    if (dotB.current) { dotB.current.visible = p > 0.98 && o > 0.01; dotB.current.material.opacity = o; }
-  });
-  return (
-    <group>
-      <Line ref={line} points={points} color={AMBER} lineWidth={1.6} dashed dashSize={length} gapSize={length} dashOffset={length} transparent opacity={0} />
-      <mesh ref={bead}><sphereGeometry args={[0.045, 16, 12]} /><meshBasicMaterial color="#ffe3a8" toneMapped={false} /></mesh>
-      <mesh ref={dotA} position={from}><circleGeometry args={[0.035, 20]} /><meshBasicMaterial color={AMBER} transparent toneMapped={false} /></mesh>
-      <mesh ref={dotB} position={to}><circleGeometry args={[0.035, 20]} /><meshBasicMaterial color={AMBER} transparent toneMapped={false} /></mesh>
-    </group>
-  );
-}
-
 function CameraRig() {
   const { camera, size } = useThree();
   const target = useRef(new THREE.Vector3());
@@ -167,8 +138,8 @@ function CameraRig() {
   const off = useRef({ x: 0, y: 0 });
   const mouse = useRef({ x: 0, y: 0 });
   useEffect(() => {
-    if (size.width < 760 || size.width / size.height < 1.05) { base.current.set(4.7, -4.6, 10.8); target.current.set(4.7, -0.5, 0); }
-    else { base.current.set(1.0, -3.9, 9.7); target.current.set(1.75, -0.4, 0); }
+    if (size.width < 760 || size.width / size.height < 1.05) { base.current.set(4.65, -3.2, 8.9); target.current.set(4.65, 0.4, 0); }
+    else { base.current.set(1.35, -3.0, 8.6); target.current.set(2.1, 0.3, 0); }
     camera.position.copy(base.current);
     camera.lookAt(target.current);
   }, [size.width, size.height, camera]);
@@ -190,7 +161,7 @@ function Folder({ frontRef }) {
   const tab = useMemo(() => labelTexture('Shortlist'), []);
   const { x, y, r } = LAND.FOLDER;
   return (
-    <group position={[x, y, 0]} rotation={[0, 0, r]}>
+    <group position={[x, y, 0]} rotation={[0, 0, r]} scale={[FS, FS, 1]}>
       {/* back panel with tab */}
       <mesh position={[0, 0.1, 0.012]} receiveShadow castShadow><planeGeometry args={[2.35, 2.7]} /><meshStandardMaterial color="#d2ad72" roughness={0.85} /></mesh>
       <mesh position={[-0.62, 1.58, 0.012]} receiveShadow><planeGeometry args={[1.0, 0.36]} /><meshStandardMaterial color="#d2ad72" roughness={0.85} /></mesh>
@@ -216,21 +187,12 @@ function Scene({ scoreRef, reduced }) {
   const edgeL = useRef(), edgeR = useRef(), intactB = useRef();
   const bendA = useMemo(() => ({ v: 0 }), []);
   const bendC = useMemo(() => ({ v: 0 }), []);
-  const ctls = useMemo(() => [0, 1, 2].map(() => ({ p: 0, o: 0 })), []);
   const keys = ['py', 'react', 'git'];
-
-  const conns = useMemo(() => keys.map((k) => {
-    const pr = texP.rects[k], rr = texA.rects[k];
-    return {
-      from: sheetPoint(LAND.P, PW, PH, pr.x0 - 0.01, (pr.y0 + pr.y1) / 2, 0.02),
-      to: sheetPoint(LAND.A, RW, RH, rr.x1 + 0.01, (rr.y0 + rr.y1) / 2, 0.02),
-    };
-  }), []);
 
   useEffect(() => {
     const set = (o, p) => { o.position.set(p.x, p.y, p.z); o.rotation.set(0, 0, p.r); };
     const fade = (refs, v) => refs.forEach((r) => r.current && (r.current.opacity = v));
-    const tl = gsap.timeline({ repeat: reduced ? 0 : -1, repeatDelay: 0.4, defaults: { ease: 'power3.out' } });
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
     tl.call(() => {
       set(g.P.current, { ...LAND.P, y: LAND.P.y + 4.5, r: 0.25 });
@@ -244,11 +206,10 @@ function Scene({ scoreRef, reduced }) {
       fade([m.A, m.C, m.P, m.L, m.R], 1);
       fade([m.decal, m.scan, m.glow, m.red, ...m.hA, ...m.hP], 0);
       [edgeL, edgeR].forEach((e) => { if (e.current) e.current.material.opacity = 0; });
-      g.stamp.current.position.set(LAND.A.x + 0.05, LAND.A.y - 0.75, 2.6);
+      g.stamp.current.position.set(LAND.A.x + 0.05, LAND.A.y - 0.6, 2.6);
       g.stamp.current.visible = false;
       g.scan.current.position.y = RH / 2;
       bendA.v = 0.5; bendC.v = 0.4;
-      ctls.forEach((c) => { c.p = 0; c.o = 0; });
       if (scoreRef.current) { scoreRef.current.textContent = '0'; scoreRef.current.parentElement.style.opacity = '0'; }
     });
 
@@ -271,8 +232,6 @@ function Scene({ scoreRef, reduced }) {
     keys.forEach((k, i) => {
       const t = 2.2 + i * 0.34;
       tl.to(m.hP[i].current, { opacity: 0.45, duration: 0.25 }, t)
-        .to(ctls[i], { o: 1, duration: 0.1 }, t)
-        .to(ctls[i], { p: 1, duration: 0.75, ease: 'power2.inOut' }, t)
         .to(m.hA[i].current, { opacity: 0.45, duration: 0.25 }, t + 0.6);
     });
 
@@ -285,11 +244,10 @@ function Scene({ scoreRef, reduced }) {
       .set(g.stamp.current, { visible: false }, 4.55);
 
     // 4. slip it into the shortlist folder
-    tl.to(ctls, { o: 0, duration: 0.35 }, 4.5)
-      .to(m.hP.map((r) => r.current), { opacity: 0, duration: 0.35 }, 4.5)
-      .to(g.A.current.position, { x: LAND.FOLDER.x, y: LAND.FOLDER.y + 0.25, z: 0.07, duration: 1.0, ease: 'power2.inOut' }, 4.65)
+    tl.to(m.hP.map((r) => r.current), { opacity: 0, duration: 0.35 }, 4.5)
+      .to(g.A.current.position, { x: LAND.FOLDER.x, y: LAND.FOLDER.y + 0.2, z: 0.06, duration: 1.0, ease: 'power2.inOut' }, 4.65)
       .to(g.A.current.rotation, { z: LAND.FOLDER.r, duration: 1.0, ease: 'power2.inOut' }, 4.65)
-      .to(g.A.current.scale, { x: 0.96, y: 0.96, z: 0.96, duration: 1.0 }, 4.65);
+      .to(g.A.current.scale, { x: 0.97, y: 0.97, z: 0.97, duration: 1.0 }, 4.65);
 
     // 5. the made-up claim flashes red, then the page rips from the top down and the halves drift apart
     tl.to(m.red.current, { opacity: 0.45, duration: 0.18, yoyo: true, repeat: 5, ease: 'none' }, 5.6)
@@ -312,13 +270,8 @@ function Scene({ scoreRef, reduced }) {
       .to(sc, { v: 68, duration: 1.0, ease: 'power2.out', onUpdate: () => { if (scoreRef.current) scoreRef.current.textContent = String(Math.round(sc.v)); } }, 8.3)
       .call(() => { if (scoreRef.current) scoreRef.current.textContent = '68'; }, null, 9.35);
 
-    // 7. clear the desk for the next round
-    if (!reduced) {
-      tl.to([m.A.current, m.C.current, m.P.current, m.decal.current, ...m.hA.map((r) => r.current)], { opacity: 0, duration: 0.6 }, 10.4)
-        .to(scoreRef.current?.parentElement || {}, { opacity: 0, duration: 0.6 }, 10.4);
-    } else {
-      tl.progress(1);
-    }
+    tl.eventCallback('onComplete', () => { if (scoreRef.current) { scoreRef.current.textContent = '68'; scoreRef.current.parentElement.style.opacity = '1'; } });
+    if (reduced) tl.progress(1);
     if (typeof window !== 'undefined') window.__deskTl = tl;
     return () => tl.kill();
   }, []);
@@ -355,7 +308,7 @@ function Scene({ scoreRef, reduced }) {
           <mesh><planeGeometry args={[RW * 1.04, 0.018]} /><meshBasicMaterial ref={m.scan} color={AMBER} transparent opacity={0} depthWrite={false} toneMapped={false} /></mesh>
           <mesh position={[0, 0.1, -0.001]}><planeGeometry args={[RW * 1.04, 0.2]} /><meshBasicMaterial ref={m.glow} color={AMBER} transparent opacity={0} depthWrite={false} /></mesh>
         </group>
-        <mesh position={[0.3, -RH / 2 + 0.62, 0.008]} rotation={[0, 0, -0.13]}><planeGeometry args={[1.05, 0.41]} /><meshBasicMaterial ref={m.decal} map={stampTex} transparent opacity={0} depthWrite={false} /></mesh>
+        <mesh position={[0.15, -RH / 2 + 0.5, 0.008]} rotation={[0, 0, -0.13]}><planeGeometry args={[0.92, 0.36]} /><meshBasicMaterial ref={m.decal} map={stampTex} transparent opacity={0} depthWrite={false} /></mesh>
       </BendSheet>
 
       {/* resume B: made-up claim, ripped in two */}
@@ -374,13 +327,12 @@ function Scene({ scoreRef, reduced }) {
 
       {/* rubber stamp */}
       <group ref={g.stamp}>
-        <mesh castShadow><boxGeometry args={[1.0, 0.42, 0.12]} /><meshStandardMaterial color="#1f2a24" roughness={0.6} /></mesh>
-        <mesh position={[0, 0, -0.07]}><boxGeometry args={[0.96, 0.38, 0.03]} /><meshStandardMaterial color="#1e8f5c" roughness={0.7} /></mesh>
+        <mesh castShadow><boxGeometry args={[0.9, 0.38, 0.12]} /><meshStandardMaterial color="#1f2a24" roughness={0.6} /></mesh>
+        <mesh position={[0, 0, -0.07]}><boxGeometry args={[0.86, 0.34, 0.03]} /><meshStandardMaterial color="#1e8f5c" roughness={0.7} /></mesh>
         <mesh position={[0, 0, 0.3]} rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.09, 0.12, 0.46, 32]} /><meshStandardMaterial color="#6b4a2e" roughness={0.5} /></mesh>
         <mesh position={[0, 0, 0.6]} castShadow><sphereGeometry args={[0.19, 32, 20]} /><meshStandardMaterial color="#7a5434" roughness={0.45} /></mesh>
       </group>
 
-      {conns.map((c, i) => <Connector key={i} from={c.from} to={c.to} ctl={ctls[i]} />)}
     </>
   );
 }
