@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, animate, useMotionValue, useTransform } from 'framer-motion';
 import { processResult, redact, LEVEL_NAME, WEIGHTS, LEVEL_VALUE } from '../lib/engine.js';
+import StoryScroll from './desk/StoryScroll.jsx';
 import { SAMPLE_POSTING, SAMPLE_RESUME, SAMPLE_PROFILE, SAMPLE_RAW } from './sample.js';
+
+const DeskScene = lazy(() => import('./desk/DeskScene.jsx'));
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const YEARS = ['2026', '2027', '2028', '2029', '2030', '2031'];
@@ -108,25 +111,23 @@ function Nav() {
 }
 
 function Hero() {
+  const scoreRef = useRef(null);
   return (
-    <section className="hero" id="top">
-      <motion.div {...fade} className="eyebrow"><span className="dot" /> Honest Match Protocol v1.1</motion.div>
-      <motion.h1 {...fade} transition={{ ...fade.transition, delay: 0.05 }}>
-        Know how you really fit.<br />Every score shows its <span className="shine">receipts.</span>
-      </motion.h1>
-      <motion.p {...fade} transition={{ ...fade.transition, delay: 0.12 }} className="hero-sub">
-        Paste an internship posting and your resume. FitCheck rates every requirement against your own words,
-        checks eligibility like graduation date and work authorization, and throws out any claim it cannot quote.
-      </motion.p>
-      <motion.div {...fade} transition={{ ...fade.transition, delay: 0.18 }} className="hero-actions">
-        <a href="#match" className="btn primary">Run a match</a>
-        <a href="#how" className="btn ghost">See the architecture</a>
-      </motion.div>
-      <motion.ul {...fade} transition={{ ...fade.transition, delay: 0.24 }} className="hero-points">
-        <li><b>Receipts.</b> Every match and gap quotes the posting and your resume.</li>
-        <li><b>Universal.</b> One protocol file any AI agent can follow.</li>
-        <li><b>Honest.</b> It never tells you to stretch your resume.</li>
-      </motion.ul>
+    <section className="hero-desk" id="top">
+      <Suspense fallback={null}><DeskScene scoreRef={scoreRef} /></Suspense>
+      <div className="hero-desk__shade" aria-hidden="true" />
+      <div className="wrap hero-desk__inner">
+        <motion.div className="hero-desk__text" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
+          <h1>Every resume claim, checked against the posting.</h1>
+          <p className="hero-sub">FitCheck rates each requirement against your own words, checks eligibility like graduation date and work authorization, and throws out anything it cannot quote.</p>
+          <div className="hero-actions">
+            <a href="#match" className="btn primary">Check my fit</a>
+            <a href="#how" className="btn ghost">See how it works</a>
+          </div>
+          <p className="hero-fact">Built on the Honest Match Protocol, a rule set any AI agent can follow.</p>
+          <div className="hero-desk__score" aria-hidden="true"><span>Fit score on this desk</span><b ref={scoreRef}>0</b></div>
+        </motion.div>
+      </div>
     </section>
   );
 }
@@ -476,6 +477,7 @@ export default function App() {
           )}
           {state.phase === 'done' && <motion.div key="d" {...fade}><Results data={state.data} meta={state.meta} isSample={state.isSample} onReset={reset} /></motion.div>}
         </AnimatePresence>
+        <StoryScroll />
         <How />
       </main>
       <footer className="foot wrap">
