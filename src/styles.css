@@ -278,3 +278,13 @@ blockquote.empty { color: var(--faint); font-style: italic; }
 .s-score { font: 800 26px var(--display); fill: #fff0c8; }
 @media (max-width: 860px) { .story { height: 260vh; } .story__grid { grid-template-columns: 1fr; gap: 16px; } .story__steps li:not(.is-on) { display: none; } .story__text h2 { margin-bottom: 10px; } }
 @media (prefers-reduced-motion: reduce) { .story { height: auto; } .story__sticky { position: static; height: auto; padding-block: 80px; } .story__steps li span { max-height: none; } }
+
+/* ---------- use it in your own AI ---------- */
+.use { padding-block: 72px 24px; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 80px; }
+.use h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; }
+.use-card { display: flex; flex-direction: column; gap: 14px; }
+.use-card h3 { font-size: 19px; }
+.use-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.use-steps b { color: var(--text, #f1ece4); font-weight: 600; }
+.use-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.use-card .code { white-space: pre-wrap; font-size: 12.5px; }

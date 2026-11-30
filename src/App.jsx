@@ -103,7 +103,7 @@ function Nav() {
       </a>
       <nav>
         <a href="#how">How it works</a>
-        <a href="/SKILL.md" target="_blank" rel="noreferrer">Protocol</a>
+        <a href="#use">Use in Claude</a>
         <a href="#match" className="nav-cta">Run a match</a>
       </nav>
     </header>
@@ -410,6 +410,61 @@ const report = processResult(JSON.parse(reply), posting, resume);
   );
 }
 
+
+const STARTER = `Follow the protocol above exactly. Then check my fit.
+
+Profile: graduating [month year], [year in school], [work authorization], [location / relocation], available [dates].
+
+JOB POSTING:
+[paste posting]
+
+MY RESUME:
+[paste resume]`;
+
+function UseIt() {
+  const [copied, setCopied] = useState('');
+  const copy = async (what) => {
+    try {
+      const text = what === 'protocol' ? await fetch('/SKILL.md').then((r) => r.text()) : STARTER;
+      await navigator.clipboard.writeText(text);
+      setCopied(what); setTimeout(() => setCopied(''), 1800);
+    } catch { window.open('/SKILL.md', '_blank'); }
+  };
+  return (
+    <section className="use" id="use" aria-labelledby="use-h">
+      <h2 id="use-h">Use the protocol in your own AI</h2>
+      <p className="hero-sub">The website is one way to run it. The same rules work inside Claude as a skill, or pasted into any other assistant.</p>
+      <div className="how-grid">
+        <Spotlight className="panel use-card">
+          <h3>Add it to Claude as a skill</h3>
+          <p className="fine">Install once, then just attach a posting and a resume in any chat. Claude checks every quote and computes the score with the same fixed weights as this site.</p>
+          <ol className="use-steps">
+            <li>Download the skill file.</li>
+            <li>In Claude, open <b>Customize → Skills</b>, choose <b>+ → Create skill → Upload a skill</b>, and pick the ZIP.</li>
+            <li>Turn on code execution in <b>Settings → Capabilities</b> (“Create and edit files”).</li>
+            <li>In a new chat, attach both files and say <i>“check my fit using the honest match protocol”</i>.</li>
+          </ol>
+          <div className="use-actions">
+            <a className="btn small primary" href="/honest-match-protocol.zip" download>Download for Claude</a>
+            <a className="btn small ghost" href="https://support.claude.com/en/articles/12512180-getting-started-with-skills-on-claude-ai" target="_blank" rel="noreferrer">Claude’s skills guide</a>
+          </div>
+          <p className="fine">It is one readable text file with no hidden code. Skills work on every Claude plan.</p>
+        </Spotlight>
+        <Spotlight className="panel use-card">
+          <h3>Paste it into any other assistant</h3>
+          <p className="fine">ChatGPT, Gemini, a custom agent: paste the protocol at the top of a new chat, then this starter message with your details filled in.</p>
+          <pre className="code"><code>{STARTER}</code></pre>
+          <div className="use-actions">
+            <button type="button" className="btn small primary" onClick={() => copy('protocol')}>{copied === 'protocol' ? 'Protocol copied' : 'Copy protocol'}</button>
+            <button type="button" className="btn small ghost" onClick={() => copy('starter')}>{copied === 'starter' ? 'Starter copied' : 'Copy starter message'}</button>
+          </div>
+          <p className="fine">Without code to check it, ask the assistant to confirm every quote appears word for word in your resume.</p>
+        </Spotlight>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- app ---------- */
 
 export default function App() {
@@ -479,6 +534,7 @@ export default function App() {
         </AnimatePresence>
         <StoryScroll />
         <How />
+        <UseIt />
       </main>
       <footer className="foot wrap">
         <p>FitCheck is a class project for The Agentic Self by Vishnu Uppalapati. It is a practice tool, not a hiring prediction. Always confirm eligibility on the official posting.</p>
