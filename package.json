@@ -6,7 +6,9 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
-    "prebuild": "cp lib/engine.js public/engine.js"
+    "prebuild": "cp lib/engine.js public/engine.js",
+    "test": "node tests/engine.test.mjs && python3 skills/claude/honest-match-protocol/scripts/score.py skills/claude/honest-match-protocol/examples/result.json skills/claude/honest-match-protocol/examples/posting.txt skills/claude/honest-match-protocol/examples/resume.txt > /dev/null && echo \"skill script ok\"",
+    "build:skill": "node -e \"const fs=require('fs');const s=fs.readFileSync('public/SKILL.md','utf8');fs.writeFileSync('skills/claude/honest-match-protocol/references/protocol.md',s.split('---').slice(2).join('---').trimStart())\" && cd skills/claude && rm -f ../../public/honest-match-protocol.zip && zip -qr -X ../../public/honest-match-protocol.zip honest-match-protocol -x '*/__pycache__/*'"
   },
   "dependencies": {
     "@react-three/drei": "9.117.3",

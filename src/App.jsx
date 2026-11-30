@@ -84,7 +84,7 @@ function LevelMeter({ level }) {
 
 function Chip({ tone = 'muted', children }) { return <span className={`chip ${tone}`}>{children}</span>; }
 
-const GATE_LABEL = { graduation_window: 'Graduation window', class_year: 'Class year', work_authorization: 'Work authorization', location: 'Location', other: 'Eligibility' };
+const GATE_LABEL = { graduation_window: 'Graduation window', class_year: 'Class year', work_authorization: 'Work authorization', location: 'Location', availability: 'Availability', other: 'Eligibility' };
 const RECEIPT = {
   verified: { tone: 'good', label: 'Receipt verified' },
   rejected: { tone: 'bad', label: 'Receipt rejected: not in your resume' },

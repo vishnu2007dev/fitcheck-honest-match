@@ -1,0 +1,16 @@
+Alex Rivera (SAMPLE RESUME, fictional student)
+Computer Science, B.S., Arizona State University, expected December 2028
+
+Projects
+StudyBuddy, a course planner web app (React, Node.js)
+- Built a React front end that lets students plan their semester, used by 40 classmates
+- Wrote a Node.js API with Express that stores plans in a PostgreSQL database
+Campus Bot, a Discord bot (Python)
+- Developed a Python bot that answers course questions for a 300-member Discord server
+
+Experience
+IT Help Desk Assistant, ASU Library (Aug 2026 to present)
+- Troubleshoot laptop and network issues for students and staff
+
+Coursework: Data Structures and Algorithms, Object-Oriented Programming in Java
+Skills: Python, Java, JavaScript, React, SQL, Git

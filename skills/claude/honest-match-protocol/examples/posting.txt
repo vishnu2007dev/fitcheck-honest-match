@@ -1,0 +1,20 @@
+Northwind Labs (SAMPLE POSTING, fictional company)
+Software Engineering Intern, Summer 2027
+Phoenix, AZ (hybrid)
+
+About the role
+You will build internal tools that help our support team answer customers faster, working with Python services and a React dashboard.
+
+Basic qualifications
+- Currently pursuing a bachelor's degree in Computer Science or a related field, with an expected graduation date between December 2027 and June 2029.
+- Experience programming in Python or Java.
+- Understanding of data structures and algorithms.
+- Experience using Git for version control.
+
+Preferred qualifications
+- Experience building web interfaces with React.
+- Familiarity with SQL databases.
+- Exposure to cloud services such as AWS.
+- Experience writing unit tests.
+
+Candidates must be authorized to work in the United States. We are unable to sponsor visas for this role.
