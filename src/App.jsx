@@ -363,7 +363,7 @@ function How() {
     ['SKILL.md protocol', 'One plain-text rule set: extract, gate, rate 0 to 3, quote everything, never stretch.'],
     ['Any LLM agent', 'Here a free OpenRouter model. Could be Ajax, Claude, GPT or a local model.'],
     ['Receipt verifier', 'Code checks every quote against your real text. Fake receipts score 0.'],
-    ['Scoring engine', 'Fixed weights turn verified evidence into the same score for every agent.'],
+    ['Scoring engine', 'Fixed weights turn verified evidence into a score, so results from any agent mean the same thing.'],
   ];
   return (
     <section className="how" id="how" aria-labelledby="how-h">
@@ -393,17 +393,22 @@ function How() {
         </Spotlight>
         <Spotlight className="panel">
           <h3>Use it with any agent</h3>
-          <p className="fine">Give the protocol to an agent as its instructions, then pass the posting and resume. Run its JSON through the engine for a comparable score.</p>
-          <pre className="code"><code>{`const protocol = await fetch('/SKILL.md').then(r => r.text());
+          <p className="fine">Give the protocol to an agent as its instructions, then pass the posting and resume. Run its JSON through the same engine this site uses (one file, no dependencies) for a score on the same scale.</p>
+          <pre className="code"><code>{`import { processResult, extractJson } from 'https://fitcheck-honest-match.vercel.app/engine.js';
 
-const reply = await anyAgent.chat([
+const protocol = await fetch('https://fitcheck-honest-match.vercel.app/SKILL.md').then(r => r.text());
+
+const reply = await anyAgent.chat([          // your agent or LLM call
   { role: 'system', content: protocol },
   { role: 'user', content: posting + resume + profile },
 ]);
 
-const report = processResult(JSON.parse(reply), posting, resume);
+const report = processResult(extractJson(reply), posting, resume);
 // report.score, report.gates, report.requirements[].receipt`}</code></pre>
-          <a className="btn small ghost" href="/SKILL.md" target="_blank" rel="noreferrer">Open SKILL.md</a>
+          <div className="use-actions">
+            <a className="btn small ghost" href="/SKILL.md" target="_blank" rel="noreferrer">Open SKILL.md</a>
+            <a className="btn small ghost" href="/engine.js" target="_blank" rel="noreferrer">Open engine.js</a>
+          </div>
         </Spotlight>
       </div>
     </section>

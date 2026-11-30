@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "prebuild": "cp lib/engine.js public/engine.js"
   },
   "dependencies": {
     "@react-three/drei": "9.117.3",
