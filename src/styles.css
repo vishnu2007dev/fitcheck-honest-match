@@ -236,7 +236,7 @@ blockquote.empty { color: var(--faint); font-style: italic; }
 .foot { padding-block: 40px 56px; color: var(--faint); font-size: 13px; border-top: 1px solid var(--line); margin-top: 40px; }
 
 /* ---------- screening desk hero ---------- */
-.hero-desk { position: relative; min-height: calc(100svh - 61px); display: flex; align-items: center; overflow: hidden; margin-inline: calc(50% - 50vw); }
+.hero-desk { position: relative; min-height: calc(100svh - 61px); display: flex; align-items: center; overflow: hidden; margin-inline: calc(50% - 50vw); margin-bottom: 64px; -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent 100%); mask-image: linear-gradient(180deg, #000 82%, transparent 100%); }
 .desk-canvas { position: absolute; inset: 0; }
 .desk-canvas canvas { display: block; }
 .hero-desk__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(13,11,9,.92) 0%, rgba(13,11,9,.7) 30%, rgba(13,11,9,0) 50%), linear-gradient(0deg, rgba(13,11,9,1) 0%, rgba(13,11,9,0) 18%); }
@@ -248,7 +248,7 @@ blockquote.empty { color: var(--faint); font-style: italic; }
 .hero-desk__score span { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--muted); }
 .hero-desk__score b { font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1; color: #fff0c8; font-variant-numeric: tabular-nums; }
 @media (max-width: 860px) {
-  .hero-desk { min-height: 0; flex-direction: column; align-items: stretch; }
+  .hero-desk { min-height: 0; flex-direction: column; align-items: stretch; margin-bottom: 32px; }
   .desk-canvas { position: relative; inset: auto; height: 86vw; min-height: 320px; max-height: 520px; order: 2; }
   .hero-desk__shade { display: none; }
   .hero-desk__inner { order: 1; padding-block: 48px 8px; flex-direction: column; align-items: flex-start; }
