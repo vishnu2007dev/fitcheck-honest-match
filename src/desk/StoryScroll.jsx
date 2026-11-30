@@ -102,7 +102,7 @@ export default function StoryScroll() {
               </g>
             ))}
             {/* score ring */}
-            <g transform="translate(470 40)">
+            <g transform="translate(450 8)">
               <circle r="34" cx="40" cy="40" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="7" />
               <circle className="d-draw d-ring" r="34" cx="40" cy="40" fill="none" stroke="#f5b54a" strokeWidth="7" strokeLinecap="round" transform="rotate(-90 40 40)" />
               <text className="d-fade d-score s-score" x="40" y="50" textAnchor="middle">68</text>
