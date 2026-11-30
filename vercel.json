@@ -1,3 +1,6 @@
 {
-  "functions": { "api/match.js": { "maxDuration": 120, "includeFiles": "public/SKILL.md" } }
+  "functions": { "api/match.js": { "maxDuration": 120, "includeFiles": "public/SKILL.md" } },
+  "headers": [
+    { "source": "/(engine.js|SKILL.md|honest-match-protocol.zip)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+  ]
 }
