@@ -378,9 +378,9 @@ function How() {
           </motion.div>
         ))}
       </div>
-      <div className="how-grid">
-        <Spotlight className="panel">
-          <h3>Scoring rules</h3>
+      <Spotlight className="panel rules-panel">
+        <h3>Scoring rules</h3>
+        <div className="rules-tables">
           <table className="tbl">
             <thead><tr><th>Evidence level</th><th>Value</th></tr></thead>
             <tbody>{LEVEL_NAME.map((n, i) => <tr key={n}><td>{i} · {n}</td><td>{LEVEL_VALUE[i]}</td></tr>)}</tbody>
@@ -389,28 +389,9 @@ function How() {
             <thead><tr><th>Importance</th><th>Weight</th></tr></thead>
             <tbody>{Object.entries(WEIGHTS).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody>
           </table>
-          <p className="fine">Score = 100 × Σ(weight × value) ÷ Σ(weight). Any failed eligibility gate marks you not eligible.</p>
-        </Spotlight>
-        <Spotlight className="panel">
-          <h3>Use it with any agent</h3>
-          <p className="fine">Give the protocol to an agent as its instructions, then pass the posting and resume. Run its JSON through the same engine this site uses (one file, no dependencies) for a score on the same scale.</p>
-          <pre className="code"><code>{`import { processResult, extractJson } from 'https://fitcheck-honest-match.vercel.app/engine.js';
-
-const protocol = await fetch('https://fitcheck-honest-match.vercel.app/SKILL.md').then(r => r.text());
-
-const reply = await anyAgent.chat([          // your agent or LLM call
-  { role: 'system', content: protocol },
-  { role: 'user', content: posting + resume + profile },
-]);
-
-const report = processResult(extractJson(reply), posting, resume);
-// report.score, report.gates, report.requirements[].receipt`}</code></pre>
-          <div className="use-actions">
-            <a className="btn small ghost" href="/SKILL.md" target="_blank" rel="noreferrer">Open SKILL.md</a>
-            <a className="btn small ghost" href="/engine.js" target="_blank" rel="noreferrer">Open engine.js</a>
-          </div>
-        </Spotlight>
-      </div>
+        </div>
+        <p className="fine">Score = 100 × Σ(weight × value) ÷ Σ(weight). Any failed eligibility gate marks you not eligible.</p>
+      </Spotlight>
     </section>
   );
 }
@@ -466,6 +447,27 @@ function UseIt() {
           <p className="fine">Without code to check it, ask the assistant to confirm every quote appears word for word in your resume.</p>
         </Spotlight>
       </div>
+      <Spotlight className="panel dev-card">
+        <div className="dev-text">
+          <h3>For developers</h3>
+          <p className="fine">Building your own app or agent? Give it the protocol as instructions, then run its JSON through the same engine this site uses. It is one file with no dependencies, so scores land on the same scale.</p>
+          <div className="use-actions">
+            <a className="btn small ghost" href="/SKILL.md" target="_blank" rel="noreferrer">Open SKILL.md</a>
+            <a className="btn small ghost" href="/engine.js" target="_blank" rel="noreferrer">Open engine.js</a>
+          </div>
+        </div>
+        <pre className="code"><code>{`import { processResult, extractJson } from 'https://fitcheck-honest-match.vercel.app/engine.js';
+
+const protocol = await fetch('https://fitcheck-honest-match.vercel.app/SKILL.md').then(r => r.text());
+
+const reply = await anyAgent.chat([          // your agent or LLM call
+  { role: 'system', content: protocol },
+  { role: 'user', content: posting + resume + profile },
+]);
+
+const report = processResult(extractJson(reply), posting, resume);
+// report.score, report.gates, report.requirements[].receipt`}</code></pre>
+      </Spotlight>
     </section>
   );
 }

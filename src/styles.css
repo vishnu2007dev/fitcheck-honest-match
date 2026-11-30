@@ -288,3 +288,13 @@ blockquote.empty { color: var(--faint); font-style: italic; }
 .use-steps b { color: var(--text, #f1ece4); font-weight: 600; }
 .use-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
 .use-card .code { white-space: pre-wrap; font-size: 12.5px; }
+.rules-panel { margin-top: 10px; gap: 14px; display: flex; flex-direction: column; }
+.rules-panel h3 { font-size: 20px; }
+.rules-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.rules-tables .tbl { margin: 0; }
+.dev-card { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 2px; }
+.dev-text { max-width: 640px; }
+.dev-text { display: flex; flex-direction: column; gap: 14px; }
+.dev-text h3 { font-size: 19px; }
+.dev-card .code { font-size: 12px; }
+@media (max-width: 860px) { .rules-tables, .dev-card { grid-template-columns: 1fr; } }
