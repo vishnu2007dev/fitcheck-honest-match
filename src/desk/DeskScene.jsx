@@ -143,7 +143,7 @@ function CameraRig({ cam }) {
       zTarget.current.set(F.x, F.y + 0.25, 0); zBase.current.set(F.x, F.y - 2.0, 6.2);
     } else {
       base.current.set(0.45, -3.9, 10.6); target.current.set(1.15, -0.3, 0);
-      zTarget.current.set(F.x - 1.05, F.y + 0.3, 0); zBase.current.set(F.x - 1.7, F.y - 2.3, 5.6);
+      zTarget.current.set(F.x - 1.6, F.y + 0.3, 0); zBase.current.set(F.x - 2.25, F.y - 2.3, 5.6);
     }
     camera.position.copy(base.current);
     camera.lookAt(target.current);
